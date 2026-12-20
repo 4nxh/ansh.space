@@ -746,11 +746,6 @@ section{padding-block:clamp(64px,8vw,110px)}
   .contact-rows .handle{grid-column:2}
   .contact-rows .arr{grid-column:3;grid-row:1}}
 
-footer{border-top:2px solid var(--edge)}
-.foot-in{display:flex;flex-wrap:wrap;gap:12px 40px;justify-content:space-between;padding-block:22px 34px;
-  font-size:13px;font-weight:500;letter-spacing:-.008em;line-height:1.5;color:var(--ink-3)}
-.foot-in .accent{color:var(--accent)}
-
 /* ---------- phones ----------
    360 to 430px wide: the headline and profile coin stack,
    navigation spreads across one row of 44px targets, the
@@ -905,15 +900,13 @@ footer{border-top:2px solid var(--edge)}
   .spec .tools{font-size:15px;line-height:1.65}
   .spec .used{font-size:14.5px}
 
-  .contact{padding-top:44px;padding-bottom:52px}
+  .contact{padding-top:44px;padding-bottom:calc(52px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   .contact h2.big{font-size:40px}
   .contact .sub{font-size:16px;margin-top:16px}
   .contact-rows{margin-top:30px}
   .contact-rows a{gap:3px 14px;padding:15px 18px}
   .contact-rows .where{font-size:24px;min-width:0}
   .contact-rows .handle{font-size:13.5px;min-width:0;overflow-wrap:anywhere}
-  .foot-in{gap:6px 24px;
-    padding-block:20px calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 }
 /* landscape phones: copy and visual side by side again so
    the sticky blast stage fits the short screen */
@@ -1267,13 +1260,6 @@ footer{border-top:2px solid var(--edge)}
     </ul>
   </section>
 </main>
-
-<footer>
-  <div class="wrap foot-in">
-    <span>© 2026 Ansh Dubey</span>
-    <span>Preview build. <span class="accent">ansh.space is unchanged.</span></span>
-  </div>
-</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js"></script>
