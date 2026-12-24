@@ -952,8 +952,8 @@ section{padding-block:clamp(64px,8vw,110px)}
 <style id="ansh-loader-css">
   html.ansh-loading,html.ansh-loading body{overflow:hidden!important}
   #anshLoader .brand,#anshLoader .dock{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#f3e7cf}
-  #loaderRealSite{position:fixed;left:0;top:0;width:100vw;height:100dvh;z-index:2;overflow:hidden;pointer-events:none;opacity:0;transform-origin:0 0;background:#060d09;will-change:transform,opacity,filter}
-  #loaderRealSite::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,30,40,.13) 0 2px,transparent 2px 6px);mix-blend-mode:multiply}
+  #loaderRealSite{will-change:transform,opacity;position:fixed;left:0;top:0;width:100vw;height:100dvh;z-index:2;overflow:hidden;pointer-events:none;opacity:0;transform-origin:0 0;background:#060d09;will-change:transform,opacity,filter}
+  #loaderRealSite::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,30,40,.13) 0 2px,transparent 2px 6px);mix-blend-mode:multiply;opacity:var(--scan,1)}
   #loaderRealSite .masthead{position:absolute!important}
   @media (prefers-reduced-motion:reduce){#loaderRealSite{filter:none!important}}
 
