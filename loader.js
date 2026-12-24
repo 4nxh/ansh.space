@@ -124,7 +124,7 @@ function drawScreen(p,done,band,site,t){
   g.fillStyle='#17666a'; g.font='bold 24px ui-monospace,monospace'; g.textAlign='left';
   g.fillText('▣ Start',22,584);
   g.textAlign='right'; g.fillText(done?'done':'working…',896,584);
-  if(site>0){g.fillStyle='rgba(6,13,9,'+Math.min(1,site*1.4).toFixed(2)+')';g.fillRect(0,0,920,600);}
+  if(site>0){g.fillStyle='rgba(6,13,9,'+Math.min(1,site*2.2).toFixed(2)+')';g.fillRect(0,0,920,600);}
   /* scanlines + rolling refresh band */
   g.fillStyle='rgba(0,30,40,0.13)';
   for(var y=0;y<600;y+=6)g.fillRect(0,y,920,2);
@@ -588,7 +588,7 @@ function buildRealSiteClone(){
       n.querySelectorAll('[id]').forEach(function(x){x.removeAttribute('id');});
       n.querySelectorAll('a,button').forEach(function(x){x.setAttribute('tabindex','-1');});
     });
-    main.appendChild(h); realSite.appendChild(m); realSite.appendChild(main);
+    main.appendChild(h); var fit=document.createElement('div'); fit.className='loader-fit'; fit.appendChild(m); fit.appendChild(main); realSite.appendChild(fit);
     var bg=getComputedStyle(document.body).backgroundColor;
     if(bg&&bg!=='rgba(0, 0, 0, 0)')realSite.style.background=bg;
   }catch(e){}
@@ -663,19 +663,17 @@ function updateRealSite(site,zoom,zoomRaw,full,zt){
      the quad with margins, letterboxed on the screen background.
      Corners are bilinear points on the quad so perspective matches
      the monitor angle; whoosh flattens to exact full screen. */
-  var qw=Math.max(1,proj.w||vw*0.2), qh=Math.max(1,proj.h||vh*0.2);
-  var fit=Math.min(qw/vw,qh/vh)*0.88;
-  var tw=vw*fit, th=vh*fit;
-  var u0=0.5-(tw/qw)/2, u1=1-u0, v0=0.5-(th/qh)/2, v1=1-v0;
-  function bil(u,v){
-    var top=[lerp(quad[0][0],quad[1][0],u),lerp(quad[0][1],quad[1][1],u)];
-    var bot=[lerp(quad[3][0],quad[2][0],u),lerp(quad[3][1],quad[2][1],u)];
-    return [lerp(top[0],bot[0],v),lerp(top[1],bot[1],v)];
-  }
-  var target=[bil(u0,v0),bil(u1,v0),bil(u1,v1),bil(u0,v1)];
-  target=target.map(function(pt,i){return [lerp(pt[0],view[i][0],flat),lerp(pt[1],view[i][1],flat)];});
-  var cw=vw, ch=vh;
-  if(realSite._cw!==cw){realSite._cw=cw;realSite.style.width=cw+'px';realSite.style.height=ch+'px';}
+  /* Fill the glass edge to edge: clone canvas matches glass aspect,
+     hero fitted complete inside it on the site background (no green
+     margins, no floating screenshot), morphing to exact viewport
+     aspect as it flattens so the final frame is undistorted. */
+  var target=quad.map(function(pt,i){return [lerp(pt[0],view[i][0],flat),lerp(pt[1],view[i][1],flat)];});
+  var cw=Math.round(lerp(1000,vw,flat)), ch=Math.round(lerp(1063,vh,flat));
+  realSite.style.width=cw+'px';realSite.style.height=ch+'px';
+  var fitEl=realSite.firstChild;
+  if(fitEl){var fs=Math.min(cw/vw,ch/vh);
+    fitEl.style.width=vw+'px';fitEl.style.height=vh+'px';
+    fitEl.style.transform='translate(-50%,-50%) scale('+fs.toFixed(4)+')';}
   realSite.style.display='block';realSite.style.visibility='visible';
   realSite.style.opacity=String(Math.min(1,site*1.8));
   realSite.style.clipPath='none';
