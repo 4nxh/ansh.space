@@ -601,6 +601,17 @@ function cleanupLoader(){
   }
   window.dispatchEvent(new Event('resize'));
 }
+/* matrix3d mapping rect (0,0,w,h) onto quad TL,TR,BR,BL */
+function homography(w,h,q){
+  var x1=q[1][0]-q[2][0],x2=q[3][0]-q[2][0],x3=q[0][0]-q[1][0]+q[2][0]-q[3][0];
+  var y1=q[1][1]-q[2][1],y2=q[3][1]-q[2][1],y3=q[0][1]-q[1][1]+q[2][1]-q[3][1];
+  var den=x1*y2-x2*y1, g=0, hh=0;
+  if(Math.abs(den)>0.0001){g=(x3*y2-x2*y3)/den;hh=(x1*y3-x3*y1)/den;}
+  var a=q[1][0]-q[0][0]+g*q[1][0], b=q[3][0]-q[0][0]+hh*q[3][0], c=q[0][0];
+  var d=q[1][1]-q[0][1]+g*q[1][1], e=q[3][1]-q[0][1]+hh*q[3][1], f=q[0][1];
+  var m=[a/w,d/w,0,g/w, b/h,e/h,0,hh/h, 0,0,1,0, c,f,0,1];
+  return 'matrix3d('+m.map(function(v){return v.toFixed(6);}).join(',')+')';
+}
 function updateRealSite(site,zoom,zoomRaw,full,zt){
   if(loaderDone)return;
   if(site>0&&!realSite.firstChild)buildRealSiteClone();
@@ -615,28 +626,34 @@ function updateRealSite(site,zoom,zoomRaw,full,zt){
   /* projected CRT glass from the previous frame's scene transform;
      before zoom starts proj holds the monitor rect, during the whoosh
      it expands past the viewport exactly with the canvas camera. */
-  var w=Math.max(1,proj.w||vw*0.2), h=Math.max(1,proj.h||vh*0.2);
-  /* Uniform scale only: the website layer must never stretch to the
-     monitor's aspect ratio (that made the coin oval and text distorted).
-     Scale to the glass width, centre on the glass, and clip whatever
-     falls outside the glass with a mask in clone-local coordinates.
-     As the whoosh expands the glass past the viewport the clip insets
-     fall to zero and the clone settles at exact full-screen scale 1. */
+  /* Perspective-fit inside the CRT: the clone is laid out at the
+     screen's own aspect ratio (so content reflows like a real window
+     on that monitor, never stretched), then mapped corner-to-corner
+     onto the projected glass quad with a homography. During the
+     whoosh the quad expands and the clone width grows to the real
+     viewport, so perspective flattens naturally into full screen. */
   var open=easeOut(site);
   var shrink=lerp(0.72,1,open);
-  var sc=Math.min(1,(w/vw)*shrink);
-  if(full>0)sc=lerp(sc,1,easeOut(full));
-  var bw=vw*sc, bh=vh*sc;
-  var bx=proj.cx-bw/2, by=proj.cy-bh/2;
-  if(full>0){bx=lerp(bx,0,easeOut(full));by=lerp(by,0,easeOut(full));}
-  var ml=proj.cx-w/2, mt=proj.cy-h/2, mr=ml+w, mb=mt+h;
-  var ciT=Math.max(0,(mt-by)/sc), ciB=Math.max(0,((by+bh)-mb)/sc);
-  var ciL=Math.max(0,(ml-bx)/sc), ciR=Math.max(0,((bx+bw)-mr)/sc);
-  if(full>0){var cf=1-easeOut(full);ciT*=cf;ciB*=cf;ciL*=cf;ciR*=cf;}
+  var flat=easeOut(Math.max(zoom,full));
+  var quad=proj.quad||[[proj.cx-proj.w/2,proj.cy-proj.h/2],[proj.cx+proj.w/2,proj.cy-proj.h/2],[proj.cx+proj.w/2,proj.cy+proj.h/2],[proj.cx-proj.w/2,proj.cy+proj.h/2]];
+  /* inset inside the bezel, relaxing as it flattens */
+  var cen=[(quad[0][0]+quad[2][0])/2,(quad[0][1]+quad[2][1])/2];
+  var inset=lerp(0.035,0,flat);
+  quad=quad.map(function(pt){return [lerp(pt[0],cen[0],inset),lerp(pt[1],cen[1],inset)];});
+  /* opening grow from the loading window */
+  quad=quad.map(function(pt){return [lerp(cen[0],pt[0],shrink),lerp(cen[1],pt[1],shrink)];});
+  /* flatten to the exact viewport rect */
+  var view=[[0,0],[vw,0],[vw,vh],[0,vh]];
+  quad=quad.map(function(pt,i){return [lerp(pt[0],view[i][0],flat),lerp(pt[1],view[i][1],flat)];});
+  var quadAspect=Math.max(0.4,Math.min(2.2,(proj.w||vw*0.2)/Math.max(1,proj.h||vh*0.2)));
+  var cw=Math.round(lerp(Math.min(vw,vh*quadAspect),vw,flat));
+  var ch=vh;
+  if(realSite._cw!==cw){realSite._cw=cw;realSite.style.width=cw+'px';realSite.style.height=ch+'px';}
   realSite.style.display='block';
   realSite.style.opacity=String(Math.min(1,site*1.8));
-  realSite.style.clipPath='inset('+ciT.toFixed(1)+'px '+ciR.toFixed(1)+'px '+ciB.toFixed(1)+'px '+ciL.toFixed(1)+'px)';
-  realSite.style.transform='translate('+bx.toFixed(1)+'px,'+by.toFixed(1)+'px) scale('+sc.toFixed(5)+')';
+  realSite.style.clipPath='none';
+  realSite.style.boxShadow='inset 0 0 '+(70*(1-flat)).toFixed(0)+'px rgba(0,0,0,'+(0.55*(1-flat)).toFixed(2)+'), inset 0 0 10px rgba(120,255,220,'+(0.30*(1-flat)).toFixed(2)+')';
+  realSite.style.transform=homography(cw,ch,quad);
   realSite.style.filter=zoomRaw>0&&zoomRaw<1?'blur('+(whooshVel(zoomRaw)*2.2).toFixed(2)+'px) saturate(1.08)':'';
   if(full>=1)cleanupLoader();
 }
@@ -724,6 +741,7 @@ function draw(now){
     ox=ccx2-1880*kx; oy=ccy2-575*ky;
   }
   proj.cx=ox+1880*kx; proj.cy=oy+575*ky; proj.w=505*kx; proj.h=535*ky;
+  proj.quad=SCREEN.map(function(pt){return [ox+pt[0]*kx,oy+pt[1]*ky];});
   ctx.save();
   ctx.globalAlpha=0.25+0.75*intro;
   if(portrait&&zoomRaw===0){ ctx.beginPath(); ctx.rect(0,rect.y,vw,rect.h); ctx.clip(); }
