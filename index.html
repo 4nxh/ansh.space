@@ -951,10 +951,11 @@ section{padding-block:clamp(64px,8vw,110px)}
 </style>
 <style id="ansh-loader-css">
   html.ansh-loading,html.ansh-loading body{overflow:hidden!important}
-  #anshLoader .brand,#anshLoader .dock{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#f3e7cf}
-  #loaderRealSite{will-change:transform,opacity;position:fixed;left:0;top:0;width:100vw;height:100dvh;z-index:2;overflow:hidden;pointer-events:none;opacity:0;transform-origin:0 0;background:#060d09;will-change:transform,opacity,filter}
+  #anshLoader .dock{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#f3e7cf}
+  #loaderRealSite{display:none;visibility:hidden;will-change:transform,opacity;position:fixed;left:0;top:0;width:100vw;height:100dvh;z-index:2;overflow:hidden;pointer-events:none;opacity:0;transform-origin:0 0;background:#060d09;will-change:transform,opacity,filter}
   #loaderRealSite::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,30,40,.13) 0 2px,transparent 2px 6px);mix-blend-mode:multiply;opacity:var(--scan,1)}
   #loaderRealSite .masthead{position:absolute!important}
+  #loaderRealSite *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   @media (prefers-reduced-motion:reduce){#loaderRealSite{filter:none!important}}
 
   
@@ -973,16 +974,6 @@ section{padding-block:clamp(64px,8vw,110px)}
   @media (max-aspect-ratio:105/100){#loaderSceneBlur{display:block}}
   #loaderSceneImg{position:absolute;max-width:none}
   #loaderCanvas{position:absolute;inset:0}
-  #anshLoader .brand{position:fixed;top:max(14px,env(safe-area-inset-top,0px));
-    left:max(16px,env(safe-area-inset-left,0px));z-index:3;
-    display:flex;align-items:center;gap:9px;padding:8px 12px;border-radius:999px;
-    background:rgba(8,11,20,.55);border:1px solid rgba(243,231,207,.18);
-    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-    font-size:13px;letter-spacing:.14em;text-transform:lowercase;pointer-events:none}
-  #anshLoader .brand i{width:8px;height:8px;border-radius:2px;background:#57e389;box-shadow:0 0 10px #57e389;
-    animation:blip 1.7s steps(1) infinite}
-  @keyframes blip{0%,55%{opacity:1}56%,72%{opacity:.15}73%,84%{opacity:1}85%,92%{opacity:.2}93%,100%{opacity:1}}
-  #anshLoader .brand span{opacity:.62;letter-spacing:.08em}
   /* progress only, one slim row: status, track, percent. No buttons. */
   #anshLoader .dock{position:fixed;left:50%;transform:translateX(-50%);z-index:3;
     bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 14px);
@@ -1005,18 +996,17 @@ section{padding-block:clamp(64px,8vw,110px)}
   #anshLoader .loader-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   
   @media (max-width:560px){
-    #anshLoader .brand{left:max(12px,env(safe-area-inset-left,0px));top:max(10px,env(safe-area-inset-top,0px));font-size:12px;padding:7px 10px}
     #anshLoader .dock{gap:10px;padding:10px 13px;bottom:calc(max(env(safe-area-inset-bottom,0px),0px) + 12px)}
     #anshLoader .dock .status{font-size:10px;letter-spacing:.1em}#anshLoader .dock .pct{font-size:12.5px}
   }
-  @media (max-width:400px){#anshLoader .brand span{display:none}}
-  @media (prefers-reduced-motion:reduce){#anshLoader .brand i{animation:none}#anshLoader .fill{transition:none}}
+  @media (prefers-reduced-motion:reduce){#anshLoader .fill{transition:none}}
 </style></head>
 <body><script>document.documentElement.classList.add("ansh-loading");window.scrollTo(0,0);if("scrollRestoration" in history)history.scrollRestoration="manual";</script><div id="anshLoader" role="status" aria-label="Loading ansh.space"><div id="loaderStage">
   <img id="loaderSceneBlur" src="" alt="" aria-hidden="true" fetchpriority="high" decoding="async">
   <img id="loaderSceneImg" src="" alt="" aria-hidden="true" fetchpriority="high" decoding="async">
   <canvas id="loaderCanvas" role="img" aria-label="Pixel art loading scene: Ansh at a desk at night with a lamp, a CRT monitor showing loading progress, and a blinking computer light"></canvas>
 </div>
+<script src="scene.js"></script>
 <script>
 /* Place the scene image exactly where the canvas will draw it (same crop
    maths as layout()/draw() below), before first paint, so there is no
