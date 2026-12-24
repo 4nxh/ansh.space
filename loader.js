@@ -124,7 +124,7 @@ function drawScreen(p,done,band,site,t){
   g.fillStyle='#17666a'; g.font='bold 24px ui-monospace,monospace'; g.textAlign='left';
   g.fillText('▣ Start',22,584);
   g.textAlign='right'; g.fillText(done?'done':'working…',896,584);
-  /* real DOM clone overlays the glass; canvas keeps scanlines alive */
+  if(site>0){g.fillStyle='rgba(6,13,9,'+Math.min(1,site*1.4).toFixed(2)+')';g.fillRect(0,0,920,600);}
   /* scanlines + rolling refresh band */
   g.fillStyle='rgba(0,30,40,0.13)';
   for(var y=0;y<600;y+=6)g.fillRect(0,y,920,2);
@@ -593,24 +593,15 @@ function cleanupLoader(){
   if(loaderDone)return; loaderDone=true;
   running=false; cancelAnimationFrame(raf);
   document.documentElement.classList.remove('ansh-loading');
+  document.documentElement.style.filter='';document.body.style.filter='';
+  document.documentElement.style.opacity='';document.body.style.opacity='';
   if(loaderRoot&&loaderRoot.parentNode)loaderRoot.parentNode.removeChild(loaderRoot);
-  /* honour a deep-link anchor only after the reveal */
-  if(location.hash&&location.hash.length>1){
-    var target=document.querySelector(location.hash);
-    if(target)target.scrollIntoView();
-  }
-  window.dispatchEvent(new Event('resize'));
-}
-/* matrix3d mapping rect (0,0,w,h) onto quad TL,TR,BR,BL */
-function homography(w,h,q){
-  var x1=q[1][0]-q[2][0],x2=q[3][0]-q[2][0],x3=q[0][0]-q[1][0]+q[2][0]-q[3][0];
-  var y1=q[1][1]-q[2][1],y2=q[3][1]-q[2][1],y3=q[0][1]-q[1][1]+q[2][1]-q[3][1];
-  var den=x1*y2-x2*y1, g=0, hh=0;
-  if(Math.abs(den)>0.0001){g=(x3*y2-x2*y3)/den;hh=(x1*y3-x3*y1)/den;}
-  var a=q[1][0]-q[0][0]+g*q[1][0], b=q[3][0]-q[0][0]+hh*q[3][0], c=q[0][0];
-  var d=q[1][1]-q[0][1]+g*q[1][1], e=q[3][1]-q[0][1]+hh*q[3][1], f=q[0][1];
-  var m=[a/w,d/w,0,g/w, b/h,e/h,0,hh/h, 0,0,1,0, c,f,0,1];
-  return 'matrix3d('+m.map(function(v){return v.toFixed(6);}).join(',')+')';
+  /* always open at the intro: no anchor/scroll-restoration jump */
+  try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+  if('scrollRestoration' in history)history.scrollRestoration='manual';
+  window.scrollTo(0,0);
+  requestAnimationFrame(function(){window.scrollTo(0,0);});
+  setTimeout(function(){window.scrollTo(0,0);window.dispatchEvent(new Event('resize'));},60);
 }
 function updateRealSite(site,zoom,zoomRaw,full,zt){
   if(loaderDone)return;
@@ -642,19 +633,33 @@ function updateRealSite(site,zoom,zoomRaw,full,zt){
   quad=quad.map(function(pt){return [lerp(pt[0],cen[0],inset),lerp(pt[1],cen[1],inset)];});
   /* opening grow from the loading window */
   quad=quad.map(function(pt){return [lerp(cen[0],pt[0],shrink),lerp(cen[1],pt[1],shrink)];});
-  /* flatten to the exact viewport rect */
   var view=[[0,0],[vw,0],[vw,vh],[0,vh]];
-  quad=quad.map(function(pt,i){return [lerp(pt[0],view[i][0],flat),lerp(pt[1],view[i][1],flat)];});
-  var quadAspect=Math.max(0.4,Math.min(2.2,(proj.w||vw*0.2)/Math.max(1,proj.h||vh*0.2)));
-  var cw=Math.round(lerp(Math.min(vw,vh*quadAspect),vw,flat));
-  var ch=vh;
+  /* Fit the WHOLE hero viewport inside the glass: clone stays laid
+     out at the real viewport size (nav, heading, profile, buttons all
+     visible, nothing cropped), scaled down uniformly to fit within
+     the quad with margins, letterboxed on the screen background.
+     Corners are bilinear points on the quad so perspective matches
+     the monitor angle; whoosh flattens to exact full screen. */
+  var qw=Math.max(1,proj.w||vw*0.2), qh=Math.max(1,proj.h||vh*0.2);
+  var fit=Math.min(qw/vw,qh/vh)*0.94;
+  var tw=vw*fit, th=vh*fit;
+  var u0=0.5-(tw/qw)/2, u1=1-u0, v0=0.5-(th/qh)/2, v1=1-v0;
+  function bil(u,v){
+    var top=[lerp(quad[0][0],quad[1][0],u),lerp(quad[0][1],quad[1][1],u)];
+    var bot=[lerp(quad[3][0],quad[2][0],u),lerp(quad[3][1],quad[2][1],u)];
+    return [lerp(top[0],bot[0],v),lerp(top[1],bot[1],v)];
+  }
+  var target=[bil(u0,v0),bil(u1,v0),bil(u1,v1),bil(u0,v1)];
+  target=target.map(function(pt,i){return [lerp(pt[0],view[i][0],flat),lerp(pt[1],view[i][1],flat)];});
+  var cw=vw, ch=vh;
   if(realSite._cw!==cw){realSite._cw=cw;realSite.style.width=cw+'px';realSite.style.height=ch+'px';}
   realSite.style.display='block';
   realSite.style.opacity=String(Math.min(1,site*1.8));
   realSite.style.clipPath='none';
   realSite.style.boxShadow='inset 0 0 '+(70*(1-flat)).toFixed(0)+'px rgba(0,0,0,'+(0.55*(1-flat)).toFixed(2)+'), inset 0 0 10px rgba(120,255,220,'+(0.30*(1-flat)).toFixed(2)+')';
-  realSite.style.transform=homography(cw,ch,quad);
-  realSite.style.filter=zoomRaw>0&&zoomRaw<1?'blur('+(whooshVel(zoomRaw)*2.2).toFixed(2)+'px) saturate(1.08)':'';
+  realSite.style.transform=homography(cw,ch,target);
+  realSite.style.setProperty('--scan',String(Math.max(0,1-flat)));
+  realSite.style.filter=(zoomRaw>0&&zoomRaw<0.85)?'blur('+(whooshVel(zoomRaw)*1.4).toFixed(2)+'px)':'';
   if(full>=1)cleanupLoader();
 }
 /* never trap the visitor: hard timeout + artwork failure reveal */
@@ -825,7 +830,7 @@ function draw(now){
     }
   }
 
-  drawAmbient(t);
+  if(zoomRaw<0.35)drawAmbient(t);
   led(1768,1032,4,'rgba(120,255,150,A)',reduced?0.7:(0.45+0.4*Math.sin(t*2.4)),26);
 
   /* steam, blink, headphone glint */
