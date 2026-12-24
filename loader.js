@@ -270,8 +270,7 @@ if(!reduced){
 /* ---------- state ---------- */
 var art=null,finished=false,elapsed=0,lastNow=0,raf=0,running=false,startStamp=0;
 var finishStamp=0,zoomDone=false,lastDraw=0;
-var siteFull=document.getElementById('loaderRealSite'),dockEl=document.getElementById('loaderDock'),
-    brandEl=document.getElementById('loaderBrand');
+var siteFull=document.getElementById('loaderRealSite'),dockEl=document.getElementById('loaderDock');
 function easeInOut(t){return t<0.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;}
 /* Whoosh: long accelerating rush (ease-in cubed) covering most of the
    distance, then a short smooth settle. Velocity peaks at the join. */
@@ -617,13 +616,27 @@ function updateRealSite(site,zoom,zoomRaw,full,zt){
      before zoom starts proj holds the monitor rect, during the whoosh
      it expands past the viewport exactly with the canvas camera. */
   var w=Math.max(1,proj.w||vw*0.2), h=Math.max(1,proj.h||vh*0.2);
-  var sx=w/vw, sy=h/vh;
-  /* opening: clone grows from the loading window to fill the glass */
+  /* Uniform scale only: the website layer must never stretch to the
+     monitor's aspect ratio (that made the coin oval and text distorted).
+     Scale to the glass width, centre on the glass, and clip whatever
+     falls outside the glass with a mask in clone-local coordinates.
+     As the whoosh expands the glass past the viewport the clip insets
+     fall to zero and the clone settles at exact full-screen scale 1. */
   var open=easeOut(site);
   var shrink=lerp(0.72,1,open);
+  var sc=Math.min(1,(w/vw)*shrink);
+  if(full>0)sc=lerp(sc,1,easeOut(full));
+  var bw=vw*sc, bh=vh*sc;
+  var bx=proj.cx-bw/2, by=proj.cy-bh/2;
+  if(full>0){bx=lerp(bx,0,easeOut(full));by=lerp(by,0,easeOut(full));}
+  var ml=proj.cx-w/2, mt=proj.cy-h/2, mr=ml+w, mb=mt+h;
+  var ciT=Math.max(0,(mt-by)/sc), ciB=Math.max(0,((by+bh)-mb)/sc);
+  var ciL=Math.max(0,(ml-bx)/sc), ciR=Math.max(0,((bx+bw)-mr)/sc);
+  if(full>0){var cf=1-easeOut(full);ciT*=cf;ciB*=cf;ciL*=cf;ciR*=cf;}
   realSite.style.display='block';
   realSite.style.opacity=String(Math.min(1,site*1.8));
-  realSite.style.transform='translate('+((proj.cx-w*shrink/2))+'px,'+((proj.cy-h*shrink/2))+'px) scale('+(sx*shrink)+','+(sy*shrink)+')';
+  realSite.style.clipPath='inset('+ciT.toFixed(1)+'px '+ciR.toFixed(1)+'px '+ciB.toFixed(1)+'px '+ciL.toFixed(1)+'px)';
+  realSite.style.transform='translate('+bx.toFixed(1)+'px,'+by.toFixed(1)+'px) scale('+sc.toFixed(5)+')';
   realSite.style.filter=zoomRaw>0&&zoomRaw<1?'blur('+(whooshVel(zoomRaw)*2.2).toFixed(2)+'px) saturate(1.08)':'';
   if(full>=1)cleanupLoader();
 }
@@ -665,7 +678,6 @@ function draw(now){
   var chrome=clamp(1-Math.max(zoomRaw,full)*1.6,0,1);
   dockEl.style.opacity=String(chrome);
   dockEl.style.pointerEvents=chrome<0.4?'none':'';
-  brandEl.style.opacity=String(chrome);
   if(finished&&site>0&&statusEl.textContent!=='Opening ansh.space')
     statusEl.textContent='Opening ansh.space';
 
