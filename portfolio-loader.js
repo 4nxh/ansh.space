@@ -39,7 +39,9 @@
    const D=(c-a)*(f-b)-(e-a)*(d-b);
    if(!D)return;
    const A=((i-g)*(f-b)-(k-g)*(d-b))/D,B=((j-h)*(f-b)-(l-h)*(d-b))/D,C=((k-g)*(c-a)-(i-g)*(e-a))/D,E=((l-h)*(c-a)-(j-h)*(e-a))/D;
-   ctx.save();path(dst);ctx.clip();ctx.transform(A,B,C,E,g-A*a-C*b,h-B*a-E*b);ctx.drawImage(image,0,0);ctx.restore();
+   const cx=(g+i+k)/3,cy=(h+j+l)/3;
+   const overlap=dst.map(([px,py])=>{const len=Math.hypot(px-cx,py-cy)||1;return [px+(px-cx)/len*1.5,py+(py-cy)/len*1.5];});
+   ctx.save();path(overlap);ctx.clip();ctx.transform(A,B,C,E,g-A*a-C*b,h-B*a-E*b);ctx.drawImage(image,0,0);ctx.restore();
   }
   ctx.save();path(points);ctx.clip();ctx.imageSmoothingEnabled=false;
   tri([[0,0],[w,0],[w,h]],[points[0],points[1],points[2]]);
