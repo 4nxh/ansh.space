@@ -949,8 +949,103 @@ section{padding-block:clamp(64px,8vw,110px)}
   .progress{display:none}
 }
 </style>
-</head>
-<body>
+<style id="ansh-loader-css">
+  html.ansh-loading,html.ansh-loading body{overflow:hidden!important}
+  #anshLoader .brand,#anshLoader .dock{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#f3e7cf}
+  #loaderRealSite{position:fixed;left:0;top:0;width:100vw;height:100dvh;z-index:2;overflow:hidden;pointer-events:none;opacity:0;transform-origin:0 0;background:#060d09;will-change:transform,opacity,filter}
+  #loaderRealSite::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,30,40,.13) 0 2px,transparent 2px 6px);mix-blend-mode:multiply}
+  #loaderRealSite .masthead{position:absolute!important}
+  @media (prefers-reduced-motion:reduce){#loaderRealSite{filter:none!important}}
+
+  
+  
+  
+  
+  #anshLoader{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#070a12;
+    touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  #anshLoader img,#anshLoader canvas{pointer-events:none;-webkit-user-drag:none}
+  #anshLoader canvas{display:block;width:100%;height:100%}
+  /* The scene itself, in the markup, so the loader is on screen from the
+     first paint instead of waiting for canvas + JS. The canvas draws the
+     animated version over it in the exact same geometry, then it hides. */
+  #loaderSceneBlur{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+    filter:blur(28px) brightness(.55) saturate(1.1);transform:scale(1.15);display:none}
+  @media (max-aspect-ratio:105/100){#loaderSceneBlur{display:block}}
+  #loaderSceneImg{position:absolute;max-width:none}
+  #loaderCanvas{position:absolute;inset:0}
+  #anshLoader .brand{position:fixed;top:max(14px,env(safe-area-inset-top,0px));
+    left:max(16px,env(safe-area-inset-left,0px));z-index:3;
+    display:flex;align-items:center;gap:9px;padding:8px 12px;border-radius:999px;
+    background:rgba(8,11,20,.55);border:1px solid rgba(243,231,207,.18);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    font-size:13px;letter-spacing:.14em;text-transform:lowercase;pointer-events:none}
+  #anshLoader .brand i{width:8px;height:8px;border-radius:2px;background:#57e389;box-shadow:0 0 10px #57e389;
+    animation:blip 1.7s steps(1) infinite}
+  @keyframes blip{0%,55%{opacity:1}56%,72%{opacity:.15}73%,84%{opacity:1}85%,92%{opacity:.2}93%,100%{opacity:1}}
+  #anshLoader .brand span{opacity:.62;letter-spacing:.08em}
+  /* progress only, one slim row: status, track, percent. No buttons. */
+  #anshLoader .dock{position:fixed;left:50%;transform:translateX(-50%);z-index:3;
+    bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 14px);
+    width:min(460px,calc(100vw - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));
+    display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:999px;
+    background:rgba(8,11,20,.62);border:1px solid rgba(243,231,207,.16);
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    box-shadow:0 18px 44px rgba(0,0,0,.45);pointer-events:none}
+  #anshLoader .dock .status{font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+    color:rgba(243,231,207,.78);white-space:nowrap}
+  #anshLoader .dock .pct{font-size:13px;color:#ffe9b8;font-weight:600;letter-spacing:.04em;
+    white-space:nowrap;min-width:3.2ch;text-align:right}
+  #anshLoader .track{flex:1;min-width:0;height:8px;border-radius:99px;background:rgba(243,231,207,.14);overflow:hidden}
+  #anshLoader .fill{height:100%;width:0%;border-radius:99px;
+    background:repeating-linear-gradient(90deg,#5fd97a 0 10px,#49bd66 10px 12px);
+    box-shadow:0 0 12px rgba(95,217,122,.55);transition:width .12s linear}
+  
+  
+  #loaderWhoosh{position:fixed;inset:0;z-index:3;pointer-events:none}
+  #anshLoader .loader-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  
+  @media (max-width:560px){
+    #anshLoader .brand{left:max(12px,env(safe-area-inset-left,0px));top:max(10px,env(safe-area-inset-top,0px));font-size:12px;padding:7px 10px}
+    #anshLoader .dock{gap:10px;padding:10px 13px;bottom:calc(max(env(safe-area-inset-bottom,0px),0px) + 12px)}
+    #anshLoader .dock .status{font-size:10px;letter-spacing:.1em}#anshLoader .dock .pct{font-size:12.5px}
+  }
+  @media (max-width:400px){#anshLoader .brand span{display:none}}
+  @media (prefers-reduced-motion:reduce){#anshLoader .brand i{animation:none}#anshLoader .fill{transition:none}}
+</style></head>
+<body><script>document.documentElement.classList.add("ansh-loading");window.scrollTo(0,0);if("scrollRestoration" in history)history.scrollRestoration="manual";</script><div id="anshLoader" role="status" aria-label="Loading ansh.space"><div id="loaderStage">
+  <img id="loaderSceneBlur" src="" alt="" aria-hidden="true" fetchpriority="high" decoding="async">
+  <img id="loaderSceneImg" src="" alt="" aria-hidden="true" fetchpriority="high" decoding="async">
+  <canvas id="loaderCanvas" role="img" aria-label="Pixel art loading scene: Ansh at a desk at night with a lamp, a CRT monitor showing loading progress, and a blinking computer light"></canvas>
+</div>
+<script>
+/* Place the scene image exactly where the canvas will draw it (same crop
+   maths as layout()/draw() below), before first paint, so there is no
+   blank frame and no jump when the animated canvas takes over. */
+(function(){
+  var img=document.getElementById('loaderSceneImg'),W=2576,H=1449;
+  function place(){
+    var vw=window.innerWidth,vh=window.innerHeight,x,y,w,h;
+    if(vw/vh<1.05){
+      var kx=vw/(2320-535),dh=Math.min(vh*0.72,H*kx*1.75),ky=dh/H;
+      w=W*kx;h=H*ky;x=vw/2-1427.5*kx;y=(vh-dh)/2-8;
+    }else{
+      var k=Math.max(vw/W,vh/H)*1.035;
+      w=W*k;h=H*k;x=(vw-w)/2;y=(vh-h)/2;
+    }
+    img.style.left=x+'px';img.style.top=y+'px';
+    img.style.width=w+'px';img.style.height=h+'px';
+  }
+  place();
+  window.addEventListener('resize',place);
+})();
+</script><canvas id="loaderWhoosh" aria-hidden="true"></canvas><div id="loaderRealSite" aria-hidden="true" inert></div><div class="brand" id="loaderBrand" aria-hidden="true"><i></i>ansh.space <span>loading</span></div><div class="dock" id="loaderDock">
+  <span class="status" id="loaderStatus">Loading</span>
+  <div class="track" role="progressbar" aria-label="Loading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="loaderBar">
+    <div class="fill" id="loaderFill"></div>
+  </div>
+  <b class="pct" id="loaderPct">0%</b>
+</div>
+<p class="loader-sr" aria-live="polite" id="loaderLive"></p></div><script src="loader.js"></script>
 <div class="progress" id="progress" aria-hidden="true"></div>
 <div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
 
